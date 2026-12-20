@@ -39,9 +39,13 @@
       </div>
       <div class="top-right">
         <div class="conn" id="conn"><span class="dot"></span><span id="conn-text">Connecting…</span></div>
+        <button class="unsaved" id="unsaved-btn" hidden title="Running config differs from startup config">Unsaved changes</button>
+        <button class="link" id="history-btn">History</button>
         <button class="link" id="signout">Sign out</button>
       </div>
     </header>
+
+    <div class="notice" id="notice" hidden></div>
 
     <section class="health" id="health"></section>
 
@@ -84,11 +88,22 @@
         <tbody id="rows"></tbody>
       </table>
     </div>
+
+    <div class="scrim" id="scrim" hidden></div>
+    <aside class="drawer" id="drawer" hidden>
+      <div class="drawer-head">
+        <h2 id="drawer-title"></h2>
+        <button class="link" id="drawer-close">Close</button>
+      </div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </aside>
   </div>
 
   <script src="js/eapi.js"></script>
   <script src="js/health.js"></script>
   <script src="js/monitor.js"></script>
+  <script src="js/config.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/panel.js"></script>
 </body>
 </html>

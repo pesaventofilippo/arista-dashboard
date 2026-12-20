@@ -10,6 +10,11 @@ const $ = (id) => document.getElementById(id);
 const state = {
   monitor: null,
   client: null,
+  config: null,         // SwitchConfig (config.js)
+  apiIfaces: [],        // interfaces eAPI is reached through: edits always auto-revert
+  panel: null,          // open drawer (panel.js)
+  timed: null,          // applied change waiting for Keep / auto-revert
+  unsaved: "",          // running vs startup diff
   snap: null,
   everConnected: false,
   rows: new Map(),      // name -> { tr, cells, canvas }
@@ -123,6 +128,7 @@ function showLogin(errorHtml) {
 function connect({ address, username, password }) {
   stopMonitor();
   state.client = new EapiClient(address, username, password);
+  state.config = new SwitchConfig(state.client);
   state.everConnected = false;
   state.monitor = new SwitchMonitor(state.client, onSnapshot,
     { intervalMs: POLL_INTERVAL_MS, historySeconds: HISTORY_SECONDS });
@@ -132,6 +138,13 @@ function connect({ address, username, password }) {
 function stopMonitor() {
   state.monitor?.stop();
   state.monitor = null;
+  if (state.panel) closeDrawer();
+  clearInterval(state.unsavedTicker);
+  clearInterval(state.timedTicker);
+  state.timed = null;
+  state.unsaved = "";
+  $("notice").hidden = true;
+  $("unsaved-btn").hidden = true;
   state.snap = null;
   for (const r of state.rows.values()) r.tr.remove();
   for (const g of state.groupRows.values()) g.remove();
@@ -441,7 +454,12 @@ function renderTable() {
       place(g);
     }
     let row = state.rows.get(i.name);
-    if (!row) { row = makeRow(); state.rows.set(i.name, row); }
+    if (!row) {
+      row = makeRow();
+      const name = i.name;
+      row.tr.addEventListener("click", () => openPortPanel(name));
+      state.rows.set(name, row);
+    }
     seen.add(i.name);
     const show = visible(i);
     row.tr.hidden = !show;
@@ -481,10 +499,12 @@ function onSnapshot(s) {
     state.everConnected = true;
     $("login-view").hidden = true;
     $("dash-view").hidden = false;
+    initConfig();
   }
   state.snap = s;
   renderHeader(s);
   renderTable();
+  refreshPanelFacts();
   setConn(s.ok ? "live" : "down", s.ok ? "Live" : "Switch unreachable");
 }
 

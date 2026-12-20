@@ -3,7 +3,7 @@
 A browser-only dashboard for an Arista switch running EOS 4.18, built on eAPI.
 No backend: the page calls the switch's eAPI directly with `fetch`.
 
-Read-only for now:
+Monitoring:
 
 - **Hardware strip**: CPU, memory (excluding cache), hottest temperature
   sensor, fans, PSU power draw, spanning-tree stability. Hover for details.
@@ -15,6 +15,39 @@ Read-only for now:
 - **Port-Channels**: members up out of total.
 - **Search**: port, description, VLAN, neighbor, or (part of) a MAC address
   in any format, to find where a device is plugged in.
+
+Configuration (click any port):
+
+- Description, enabled/shutdown, MTU, access/trunk mode, access VLAN,
+  allowed and native VLANs, Port-Channel membership with LACP mode.
+- **Unsaved changes** in the header when running-config differs from
+  startup-config, with the diff and a **Save to startup-config** button.
+- **History**: every change made from this browser, with its commands and
+  diff (kept in `localStorage`).
+
+## How config changes work
+
+Every edit goes through an EOS configuration session (`js/config.js`):
+
+1. **Review**: the commands are staged in a new session (`dash-…`) and the
+   switch's own diff is shown, with any warnings (e.g. "VLAN not found").
+   Nothing is live yet. Invalid input is refused by the form or by the switch,
+   and the session is discarded.
+2. **Apply**: `commit`, or `commit timer 00:02:00` when *Revert automatically*
+   is ticked. It's on by default for anything beyond a description change,
+   and forced on for the interface eAPI is reached through (Management1),
+   so a change that cuts you off undoes itself.
+3. **Keep / Revert now**: a bar at the bottom left counts down. *Keep*
+   confirms (`configure session NAME commit`); *Revert now* rolls back at
+   once (`configure session NAME abort`); doing nothing, or closing the tab,
+   lets the switch roll back on its own. A reload picks the countdown back up.
+4. **Save** is always a separate, explicit step, so until then a reboot also
+   restores the saved config.
+
+Staged sessions left behind by a closed tab are discarded at the next sign-in.
+
+Note: on switched ports EOS 4.18 applies `mtu` to routed traffic only and
+always reports 9214 for bridged ports; the form says so.
 
 ## Switch setup (once)
 
@@ -103,7 +136,9 @@ css/style.css
 js/eapi.js       EapiClient: runCmds over fetch, error kinds (network/auth/command…)
 js/health.js     parsers for environment, LLDP, LACP, MAC table, STP, top
 js/monitor.js    SwitchMonitor: polling schedule, rate math, history
+js/config.js     SwitchConfig: sessions, diff, commit/timer, save; form → commands
 js/app.js        UI: sign-in, rendering, filters
+js/panel.js      UI: port drawer, review/apply, Keep/Revert bar, unsaved, history
 ```
 
 ## Troubleshooting
@@ -113,12 +148,12 @@ js/app.js        UI: sign-in, rendering, filters
   allowed-origin` matches the page's origin, switch reachable.
 - **"Wrong username or password"**: HTTP 401 from eAPI.
 - **Privileged commands fail** (`privileged mode required`): prefix the
-  command list with `"enable"`; this will be needed for config changes.
+  command list with `"enable"`.
+- **A change is stuck "waiting for confirmation"**: on the switch,
+  `show configuration sessions` lists it; `configure session NAME commit`
+  keeps it, `configure session NAME abort` reverts it.
 
 ## Next steps
 
-- Per-port page: full `show interfaces Ethernet1`, transceiver levels
-  (`show interfaces transceiver`), LLDP neighbor, MAC table entries.
-- Config editing (MTU, access/trunk VLANs, Port-Channel membership,
-  shutdown, description) through `configure session`, so every change is
-  shown as a diff and committed atomically (or aborted).
+- Bulk edit: select several ports and apply the same change in one session.
+- VLAN page: create, rename and delete VLANs and see their member ports.
