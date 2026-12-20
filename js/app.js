@@ -203,8 +203,8 @@ function renderHeader(s) {
 
 // ---------- hardware strip ----------
 
-function chip(label, value, level, title) {
-  return `<div class="chip ${level}" title="${escapeHtml(title)}"><span class="dot"></span>` +
+function chip(label, value, level, title, key) {
+  return `<div class="chip ${level}"${key ? ` data-key="${key}"` : ""} title="${escapeHtml(title)}"><span class="dot"></span>` +
          `<span class="k">${label}</span><span class="v">${escapeHtml(value)}</span></div>`;
 }
 
@@ -227,7 +227,8 @@ function renderHealth(h) {
     const warn = h.temps.some((t) => t.current >= t.overheat - 10);
     const lines = h.temps.map((t) => `${t.description}: ${t.current.toFixed(1)}°C (overheat at ${t.overheat}°C)`);
     if (h.cooling?.ambient != null) lines.unshift(`Ambient: ${h.cooling.ambient}°C`);
-    chips.push(chip("Temp", `${Math.round(hottest.current)}°C`, bad ? "bad" : warn ? "warn" : "ok", lines.join("\n")));
+    lines.push("Click for all sensors and fan control");
+    chips.push(chip("Temp", `${Math.round(hottest.current)}°C`, bad ? "bad" : warn ? "warn" : "ok", lines.join("\n"), "temp"));
   }
   if (h.cooling?.fans?.length) {
     const c = h.cooling;
@@ -236,7 +237,8 @@ function renderHealth(h) {
     const value = c.mode === "manual" ? `${c.override ?? Math.round(avg)}% · manual` : `${Math.round(avg)}%`;
     const lines = c.fans.map((f) => `Fan ${f.label}: ${f.speed}% (${f.status})`);
     lines.unshift(`Mode: ${c.mode}${c.airflow ? `, airflow ${c.airflow}` : ""}`);
-    chips.push(chip("Fans", value, bad ? "bad" : "ok", lines.join("\n")));
+    lines.push("Click for fan control");
+    chips.push(chip("Fans", value, bad ? "bad" : "ok", lines.join("\n"), "fans"));
   }
   if (h.power?.length) {
     const ok = h.power.filter((p) => p.state === "ok").length;

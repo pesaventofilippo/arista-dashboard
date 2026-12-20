@@ -6,7 +6,8 @@ No backend: the page calls the switch's eAPI directly with `fetch`.
 Monitoring:
 
 - **Hardware strip**: CPU, memory (excluding cache), hottest temperature
-  sensor, fans, PSU power draw, spanning-tree stability. Hover for details.
+  sensor, fans, PSU power draw, spanning-tree stability. Hover for details;
+  click Temp or Fans for every sensor and fan.
 - **Per port**: traffic (bps, hover for pps), utilization, 5-minute
   sparkline, link state with time since the last change, speed, MTU,
   VLAN or Port-Channel membership (flagged if LACP isn't bundling), LLDP
@@ -15,17 +16,31 @@ Monitoring:
 - **Port-Channels**: members up out of total.
 - **Search**: port, description, VLAN, neighbor, or (part of) a MAC address
   in any format, to find where a device is plugged in.
+- **Events tab**: the switch's syslog (Important / All, search, clickable
+  ports) and alerts raised while the page is open: link down/up, LAG
+  members lost, ports starting to drop or error, hardware problems, switch
+  unreachable, new syslog errors. Badge on the tab; optional browser
+  notifications.
 
-Configuration (click any port):
+Configuration:
 
-- Description, enabled/shutdown, MTU, access/trunk mode, access VLAN,
-  allowed and native VLANs, Port-Channel membership with LACP mode.
+- **Port panel** (click a port): description, enabled/shutdown, MTU,
+  access/trunk mode, access VLAN, allowed and native VLANs, PortFast and
+  BPDU Guard, Port-Channel membership with LACP mode; clear its counters.
+- **Bulk edit**: tick ports in the table, then set any of the same fields
+  (each "unchanged" unless filled) for all of them in one reviewed change.
+  VLAN/STP settings are skipped for Port-Channel members and routed ports.
+- **Clear all counters…** on the Ports tab.
+- **Cooling** (click Temp or Fans): automatic fan speed, or fixed 30–100 %.
 - **VLANs tab**: every VLAN with its ports and learned MACs. Create a VLAN,
   rename it, suspend/activate it, or delete it (VLAN 1 excepted). The panel
   lists the VLAN's ports (click one to jump to it) and warns which access
   ports would lose connectivity on suspend/delete.
 - **Unsaved changes** in the header when running-config differs from
   startup-config, with the diff and a **Save to startup-config** button.
+- **Config tab**: download running/startup config, save named snapshots in
+  this browser, and compare any two of running, startup, a snapshot or an
+  uploaded file (diff computed in the page, header comments ignored).
 - **History**: every change made from this browser, with its commands and
   diff (kept in `localStorage`).
 
@@ -144,7 +159,11 @@ js/monitor.js    SwitchMonitor: polling schedule, rate math, history
 js/config.js     SwitchConfig: sessions, diff, commit/timer, save; form → commands
 js/app.js        UI: sign-in, rendering, filters
 js/panel.js      UI: drawer, shared review/apply flow, port panel, Keep/Revert bar, unsaved, history
-js/vlans.js      UI: VLANs tab and VLAN panel
+js/vlans.js      UI: tabs, VLANs tab and VLAN panel
+js/events.js     UI: Events tab (syslog), alerts and browser notifications
+js/bulk.js       UI: port selection and bulk edit
+js/backup.js     UI: Config tab (downloads, snapshots, compare, line diff)
+js/cooling.js    UI: Cooling panel and fan control
 ```
 
 ## Troubleshooting
@@ -159,6 +178,3 @@ js/vlans.js      UI: VLANs tab and VLAN panel
   `show configuration sessions` lists it; `configure session NAME commit`
   keeps it, `configure session NAME abort` reverts it.
 
-## Next steps
-
-- Bulk edit: select several ports and apply the same change in one session.

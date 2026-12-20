@@ -347,3 +347,13 @@ label.upload { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 #cmp-result .del { color: var(--bad); font-weight: 600; }
 #cmp-result pre.diff { max-height: 70vh; overflow: auto; }
 @media (max-width: 1100px) { .config-grid { grid-template-columns: 1fr; } }
+
+/* ---------- cooling ---------- */
+.chip[data-key] { cursor: pointer; }
+.chip[data-key]:hover { border-color: var(--in); }
+table.mini { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.mini th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); }
+table.mini td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
+table.mini .num { text-align: right; }
+table.mini .warn { color: var(--warn); font-weight: 600; }
+table.mini .bad { color: var(--bad); font-weight: 600; }
