@@ -121,6 +121,11 @@ class SwitchConfig {
     return (r.output || "").trim();
   }
 
+  /** Reset traffic/drop/error counters of one interface, or of all when name is omitted. Not a config change. */
+  async clearCounters(name) {
+    await this.client.runCmds(["enable", name ? `clear counters ${name}` : "clear counters"]);
+  }
+
   async save() {
     await this.client.runCmds(["enable", "copy running-config startup-config"]);
   }

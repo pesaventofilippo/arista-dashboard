@@ -284,6 +284,9 @@ function renderPortPanel() {
   body.innerHTML = `
     ${p.message ? `<div class="okbox">${escapeHtml(p.message)}</div>` : ""}
     ${portFacts(iface)}
+    <div class="clear-row" id="clear-row">
+      <button class="link" id="clear-port-btn">Clear counters</button>
+    </div>
     ${warnProtected}
     <h3>Configuration</h3>
     ${errorBox(p.error)}
@@ -291,6 +294,7 @@ function renderPortPanel() {
     <details class="running"><summary>Running config</summary><pre>${escapeHtml(p.cur.runningConfig)}</pre></details>`;
   p.error = null;
   p.message = null;
+  $("clear-port-btn").addEventListener("click", () => confirmClearCounters($("clear-row"), p.name));
   const f = $("port-form");
   f.addEventListener("input", onPortFormInput);
   f.addEventListener("change", onPortFormInput);
@@ -306,6 +310,43 @@ function refreshPanelFacts() {
   const iface = state.snap?.interfaces.find((x) => x.name === p.name);
   if (facts && iface) facts.outerHTML = portFacts(iface);
 }
+
+// ---------- clear counters ----------
+
+/** Inline confirmation inside `box`; name = one interface, or null for all. */
+function confirmClearCounters(box, name) {
+  const what = name ? `the counters of ${name}` : "the counters of every interface";
+  box.innerHTML = `<div class="warnbox">Clear ${escapeHtml(what)}? Traffic, drop and error totals restart from zero
+      (link-change counts too). This can't be undone, but changes no configuration.
+      <div class="actions"><button class="primary" id="clear-yes">Clear</button>
+      <button class="secondary" id="clear-no">Cancel</button></div></div>`;
+  $("clear-no").addEventListener("click", () => {
+    if (!name) { closeDrawer(); return; }
+    box.innerHTML = `<button class="link" id="clear-port-btn">Clear counters</button>`;
+    $("clear-port-btn").addEventListener("click", () => confirmClearCounters(box, name));
+  });
+  $("clear-yes").addEventListener("click", async () => {
+    $("clear-yes").disabled = true;
+    $("clear-yes").textContent = "Clearing…";
+    try {
+      await state.config.clearCounters(name);
+      logChange({ session: null, switch: state.client.baseUrl, iface: name || "all interfaces",
+                  commands: [name ? `clear counters ${name}` : "clear counters"], diff: "", outcome: "counters cleared" });
+      box.innerHTML = `<div class="okbox">Counters cleared. Totals restart from zero; rates recover within a few seconds.</div>`;
+    } catch (e) {
+      box.innerHTML = errorBox(e);
+    }
+  });
+}
+
+$("clear-all-btn").addEventListener("click", async () => {
+  if (state.panel?.phase === "review") await closeDrawer();
+  state.panel = { kind: "clear-all" };
+  markSelectedRow(null);
+  openDrawer("Clear all counters");
+  $("drawer-body").innerHTML = `<div id="clear-all-box"></div>`;
+  confirmClearCounters($("clear-all-box"), null);
+});
 
 // ---------- timed changes (auto-revert) ----------
 
@@ -457,7 +498,7 @@ $("history-btn").addEventListener("click", async () => {
         <summary><strong>${escapeHtml(e.iface)}</strong> · ${escapeHtml(e.outcome)}
           <span class="meta">${new Date(e.updatedAt || e.at).toLocaleString()}</span></summary>
         <pre>${escapeHtml(e.commands.join("\n"))}</pre>
-        ${renderDiff(e.diff)}
+        ${e.diff ? renderDiff(e.diff) : ""}
       </details>`).join("")}` : `<p class="meta">No changes made from this browser yet.</p>`;
 });
 

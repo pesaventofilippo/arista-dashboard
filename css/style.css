@@ -310,3 +310,6 @@ ul.alerts .time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .ports.events tr.sev4 .sev { color: var(--warn); }
 .ports.events tr.sev5 .sev { color: var(--in); }
 .ports.events tbody tr { cursor: default; }
+.clear-row { margin-top: -6px; font-size: 13px; }
+.clear-row .warnbox .actions { margin-top: 10px; }
+#clear-all-btn { margin-left: auto; font-size: 13px; }
