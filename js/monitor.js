@@ -25,6 +25,7 @@ const DETAIL_REFRESH_MS = 5000; // status / MTU / errors change rarely
 const SYSTEM_REFRESH_MS = 60_000;
 const SLOW_REFRESH_MS = 15_000; // health, LLDP, LACP, MAC table, STP (see health.js)
 const CPU_REFRESH_MS = 10_000;
+const CLEARS_REFRESH_MS = 60_000; // when counters were last cleared (text `show interfaces`)
 const EVENT_WINDOW_S = 60;      // drops/errors per second are averaged over this window
 
 const COUNTER_CMD = "show interfaces counters";
@@ -93,6 +94,8 @@ class SwitchMonitor {
     this._slowAt = 0;
     this._cpu = null;           // parseTop() result
     this._cpuAt = 0;
+    this._clears = new Map();   // name -> local unix time counters were last cleared (absent = since boot)
+    this._clearsAt = 0;         // set to 0 to refresh on the next poll (e.g. after clearing)
     this._timer = null;
     this._running = false;
   }
@@ -185,6 +188,20 @@ class SwitchMonitor {
       } catch (e) {
         if (e.kind === "auth") throw e;
         console.warn("CPU poll failed:", e);
+      }
+    }
+    if (nowMs - this._clearsAt > CLEARS_REFRESH_MS) {
+      this._clearsAt = nowMs;
+      try {
+        const [r] = await this.client.runCmds([CLEARS_CMD], "text");
+        const clears = new Map();
+        for (const [name, ago] of parseLastClears(r.output || "")) {
+          if (ago != null && Number.isFinite(ago)) clears.set(name, nowMs / 1000 - ago);
+        }
+        this._clears = clears;
+      } catch (e) {
+        if (e.kind === "auth") throw e;
+        console.warn("last-clear poll failed:", e);
       }
     }
     return this._buildSnapshot(counters, readAt);
@@ -300,6 +317,8 @@ class SwitchMonitor {
           giants: inErr.giantFrames ?? 0,
         },
         discards: { in: c.inDiscards ?? 0, out: c.outDiscards ?? 0 },
+        octets: { in: c.inOctets ?? 0, out: c.outOctets ?? 0 },   // since boot or the last clear
+        clearedAt: this._clears.get(name) ?? null,              // local unix time; null = never cleared
         dropRate: ev ? ev.drops.in + ev.drops.out : null,   // per second, last minute
         errorRate: ev ? ev.errors.in + ev.errors.out : null,
         eventRates: ev || null,
@@ -329,6 +348,9 @@ class SwitchMonitor {
         inBps: phys.reduce((s, i) => s + (i.inBps || 0), 0),
         outBps: phys.reduce((s, i) => s + (i.outBps || 0), 0),
         portsWithErrors: phys.filter((i) => i.errors.in || i.errors.out).length,
+        inOctets: phys.reduce((s, i) => s + i.octets.in, 0),
+        outOctets: phys.reduce((s, i) => s + i.octets.out, 0),
+        portsCleared: phys.filter((i) => i.clearedAt != null).length,
         portsDropping: interfaces.filter((i) => i.group !== "Port-Channel" && (i.dropRate > 0 || i.errorRate > 0)).length,
       },
       health: slow ? { ...slow.health, cpu: this._cpu } : (this._cpu ? { cpu: this._cpu } : null),

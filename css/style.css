@@ -57,8 +57,6 @@ h1 { margin: 0; font-size: 22px; font-weight: 650; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
 .card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
 .card .value { font-size: 26px; font-weight: 600; margin-top: 4px; }
-#c-in { color: var(--in); }
-#c-out { color: var(--out); }
 
 .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
@@ -82,7 +80,7 @@ table.ports { width: 100%; border-collapse: separate; border-spacing: 0; }
 .ports th.out { color: var(--out); }
 .ports td.in { color: var(--in); font-weight: 600; }
 .ports td.out { color: var(--out); font-weight: 600; }
-.ports td.name { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.ports td.name { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
 .ports .pdesc { margin-left: 8px; color: var(--muted); }
 .ports tr.group td {
   background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 600;
@@ -99,7 +97,7 @@ table.ports { width: 100%; border-collapse: separate; border-spacing: 0; }
 .pill.errdisabled::before, .pill.err::before { background: var(--bad); }
 .pill.disabled::before { background: transparent; border: 1px solid var(--muted); }
 
-.util { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.util { display: flex; align-items: center; gap: 8px; min-width: 100px; }
 .util .bar { flex: 1; height: 6px; border-radius: 3px; background: var(--bar); overflow: hidden; }
 .util .fill { height: 100%; width: 0; background: var(--ok); transition: width .4s; }
 .util .fill.warn { background: var(--warn); }
@@ -166,7 +164,7 @@ code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background
 .chip .v { font-weight: 600; }
 
 /* ---------- table additions ---------- */
-.ports td.neighbor { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.ports td.neighbor { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
 .ports td.neighbor.muted { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
 .ports td.neighbor.match {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 600;
@@ -357,3 +355,5 @@ table.mini td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
 table.mini .num { text-align: right; }
 table.mini .warn { color: var(--warn); font-weight: 600; }
 table.mini .bad { color: var(--bad); font-weight: 600; }
+.card .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.ports td.total { color: var(--muted); }

@@ -61,8 +61,9 @@
     <div id="ports-view">
     <section class="cards">
       <div class="card"><div class="label">Ports up</div><div class="value" id="c-ports">—</div></div>
-      <div class="card"><div class="label">Total in</div><div class="value" id="c-in">—</div></div>
-      <div class="card"><div class="label">Total out</div><div class="value" id="c-out">—</div></div>
+      <div class="card" id="c-tput-card"><div class="label">Throughput</div><div class="value" id="c-tput">—</div></div>
+      <div class="card" id="c-total-card"><div class="label">Total traffic</div><div class="value" id="c-total">—</div>
+        <div class="sub" id="c-total-sub"></div></div>
       <div class="card" title="Ports that dropped or errored packets in the last minute"><div class="label">Ports dropping now</div><div class="value" id="c-err">—</div></div>
     </section>
 
@@ -94,6 +95,7 @@
             <th>VLAN</th>
             <th class="num in" title="Hover a value for packets per second">In</th>
             <th class="num out" title="Hover a value for packets per second">Out</th>
+            <th class="num" title="Bytes in + out since boot or since the counters were last cleared. Hover for details.">Total</th>
             <th>Utilization</th>
             <th class="num" title="Discarded packets per second over the last minute, or the total since counters were cleared">Drops</th>
             <th class="num" title="Errored packets per second over the last minute, or the total since counters were cleared">Errors</th>

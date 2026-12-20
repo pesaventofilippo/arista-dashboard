@@ -34,6 +34,14 @@ function fmtUnits(v, units) {
 }
 const fmtBps = (v) => fmtUnits(v, ["bps", "Kbps", "Mbps", "Gbps", "Tbps"]);
 const fmtPps = (v) => fmtUnits(v, ["pps", "Kpps", "Mpps", "Gpps"]);
+const fmtBytes = (v) => fmtUnits(v, ["B", "KB", "MB", "GB", "TB", "PB"]);
+
+/** "since boot (18d)" or "since cleared 28m ago" for an interface's counters. */
+function countersSince(i) {
+  if (i.clearedAt != null) return `since cleared ${fmtAge(Date.now() / 1000 - i.clearedAt)} ago`;
+  const up = state.snap?.system?.uptime;
+  return up != null ? `since boot (${fmtAge(up)} ago)` : "since boot";
+}
 
 function fmtSpeed(bw) {
   if (!bw) return "—";
@@ -192,8 +200,16 @@ function renderHeader(s) {
 
   const sum = s.summary || {};
   $("c-ports").textContent = sum.portsTotal != null ? `${sum.portsUp} / ${sum.portsTotal}` : "—";
-  $("c-in").textContent = fmtBps(sum.inBps);
-  $("c-out").textContent = fmtBps(sum.outBps);
+  // In and out track each other on a switch (what comes in goes out), so one number is enough.
+  $("c-tput").textContent = fmtBps(sum.inBps);
+  $("c-tput-card").title = `In ${fmtBps(sum.inBps)} · out ${fmtBps(sum.outBps)} across all Ethernet ports.\n` +
+    "They match closely: the switch forwards what it receives (minus drops and its own traffic, plus flooding).";
+  $("c-total").textContent = fmtBytes(sum.inOctets);
+  const up = s.system?.uptime;
+  $("c-total-sub").textContent = `switched since boot${up != null ? ` (${fmtAge(up)})` : ""}` +
+    (sum.portsCleared ? ` · ${sum.portsCleared} port${sum.portsCleared > 1 ? "s" : ""} cleared since` : "");
+  $("c-total-card").title = `In ${fmtBytes(sum.inOctets)} · out ${fmtBytes(sum.outOctets)} across all Ethernet ports, ` +
+    "from the interface counters." + (sum.portsCleared ? " Ports whose counters were cleared count only since then." : "");
   $("c-err").textContent = sum.portsDropping ?? "—";
   renderHealth(s.health);
 
@@ -326,7 +342,7 @@ function eventCell(td, base, rate, total, activeCls, title) {
 
 function makeRow() {
   const tr = document.createElement("tr");
-  const names = ["sel", "name", "neighbor", "status", "speed num", "mtu num", "vlan", "in num", "out num", "utilcell",
+  const names = ["sel", "name", "neighbor", "status", "speed num", "mtu num", "vlan", "in num", "out num", "total num", "utilcell",
                  "drops num", "errs num", "sparkcell"];
   const cells = {};
   for (const n of names) {
@@ -368,6 +384,8 @@ function updateRow(row, i) {
   c.out.textContent = fmtBps(i.outBps);
   c.in.title = fmtPps(i.inPps);
   c.out.title = fmtPps(i.outPps);
+  c.total.textContent = fmtBytes(i.octets.in + i.octets.out);
+  c.total.title = `In ${fmtBytes(i.octets.in)} · out ${fmtBytes(i.octets.out)}\n${countersSince(i)}`;
 
   const pct = i.util == null ? null : Math.min(1, i.util) * 100;
   const fill = c.utilcell.querySelector(".fill");
@@ -455,7 +473,7 @@ function renderTable() {
       if (!g) {
         g = document.createElement("tr");
         g.className = "group";
-        g.innerHTML = `<td colspan="13"></td>`;
+        g.innerHTML = `<td colspan="14"></td>`;
         state.groupRows.set(i.group, g);
       }
       place(g);

@@ -93,6 +93,7 @@ function portFacts(i) {
   if (i.portChannel) add("Members", escapeHtml(`${i.portChannel.active} of ${i.portChannel.total} active`));
   if (i.stp && i.linkStatus === "connected") add("STP", escapeHtml(`${i.stp.role}, ${i.stp.state}${i.stp.edge ? ", edge" : ""}`));
   add("Traffic", `<span class="in">${fmtBps(i.inBps)}</span> in · <span class="out">${fmtBps(i.outBps)}</span> out`);
+  add("Total", escapeHtml(`${fmtBytes(i.octets.in)} in · ${fmtBytes(i.octets.out)} out, ${countersSince(i)}`));
   add("Drops", escapeHtml(`${i.discards.in.toLocaleString()} in · ${i.discards.out.toLocaleString()} out`));
   add("Errors", escapeHtml(`${i.errors.in.toLocaleString()} in · ${i.errors.out.toLocaleString()} out`));
   return `<dl class="facts">${rows.join("")}</dl>`;
@@ -338,6 +339,7 @@ function confirmClearCounters(box, name) {
     $("clear-yes").textContent = "Clearing…";
     try {
       await state.config.clearCounters(name);
+      if (state.monitor) state.monitor._clearsAt = 0; // re-read "last cleared" on the next poll
       logChange({ session: null, switch: state.client.baseUrl, iface: name || "all interfaces",
                   commands: [name ? `clear counters ${name}` : "clear counters"], diff: "", outcome: "counters cleared" });
       box.innerHTML = `<div class="okbox">Counters cleared. Totals restart from zero; rates recover within a few seconds.</div>`;

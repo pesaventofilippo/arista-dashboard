@@ -8,7 +8,11 @@ Monitoring:
 - **Hardware strip**: CPU, memory (excluding cache), hottest temperature
   sensor, fans, PSU power draw, spanning-tree stability. Hover for details;
   click Temp or Fans for every sensor and fan.
-- **Per port**: traffic (bps, hover for pps), utilization, 5-minute
+- **Cards**: ports up, throughput (one number: in and out track each other
+  on a switch, both on hover), total traffic switched since boot (from the
+  byte counters), ports dropping now.
+- **Per port**: traffic (bps, hover for pps), total bytes since boot or the
+  last `clear counters` (in/out and "since…" on hover), utilization, 5-minute
   sparkline, link state with time since the last change, speed, MTU,
   VLAN or Port-Channel membership (flagged if LACP isn't bundling), LLDP
   neighbor or learned MACs, drops and errors per second over the last

@@ -184,3 +184,24 @@ function parseTop(text) {
   }
   return out;
 }
+
+// Not in the JSON on 4.18: when each interface's counters were last cleared.
+const CLEARS_CMD = "show interfaces";
+
+/** name -> seconds since the counters were cleared, or null if never (i.e. since boot). */
+function parseLastClears(text) {
+  const out = new Map();
+  const re = /^(\S+) is [\s\S]*?Last clearing of "show interface" counters (.*)$/gm;
+  for (const m of text.matchAll(re)) out.set(m[1], m[2].trim() === "never" ? null : parseAgo(m[2]));
+  return out;
+}
+
+/** "0:28:10 ago", "1 day, 2:03:04 ago", "2 weeks, 3 days ago" -> seconds (NaN if unknown). */
+function parseAgo(s) {
+  let sec = 0, found = false;
+  const unit = { week: 604800, day: 86400, hour: 3600, minute: 60, second: 1 };
+  for (const [, n, u] of s.matchAll(/(\d+) (week|day|hour|minute|second)s?/g)) { sec += +n * unit[u]; found = true; }
+  const hms = /(\d+):(\d\d):(\d\d)/.exec(s);
+  if (hms) { sec += +hms[1] * 3600 + +hms[2] * 60 + +hms[3]; found = true; }
+  return found ? sec : NaN;
+}
