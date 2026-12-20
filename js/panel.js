@@ -389,7 +389,8 @@ function afterRevert() {
   setTimeout(() => {
     refreshUnsaved();
     const p = state.panel;
-    if (p?.kind === "port" && p.phase === "edit") loadPortState("Reverted.");
+    if (p?.reload && p.phase === "edit") p.reload("Reverted.");      // re-reads its own data (and the VLAN list)
+    else if (state.view === "vlans") loadVlans();
   }, 7000);
 }
 

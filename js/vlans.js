@@ -209,6 +209,7 @@ function onVlanFormInput(p) {
     active: f.active.checked,
   };
   p.want = want;
+  if (p.isNew) p.target = want.id ? `VLAN ${want.id}` : "New VLAN"; // label in the log and the Keep bar
   const touched = !p.isNew || f.id.value.trim() !== "";
   const errs = touched ? validateVlan(want, (state.vlans || []).map((v) => v.id), p.isNew) : [];
   p.cmds = errs.length || !touched ? [] : buildVlanCommands(p.cur, want);
