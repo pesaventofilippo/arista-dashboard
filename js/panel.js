@@ -131,6 +131,12 @@ function portForm(cur, iface) {
           <label>Allowed VLANs <input name="trunkAllowed" type="text" placeholder="all, none, 1,10-20" value="${escapeHtml(cur.trunkAllowed)}"></label>
           <label>Native VLAN <input name="nativeVlan" type="number" min="1" max="4094" list="vlan-ids" value="${cur.nativeVlan ?? ""}"></label>
         </div>
+        <div class="row2">
+          <label class="check"><input name="portfast" type="checkbox"${cur.portfast ? " checked" : ""}> PortFast</label>
+          <label class="check"><input name="bpduguard" type="checkbox"${cur.bpduguard ? " checked" : ""}> BPDU Guard</label>
+        </div>
+        <p class="meta hint">For ports to end devices only: PortFast skips the spanning-tree wait when the link comes up;
+          BPDU Guard shuts the port down if another switch is plugged into it (a loop guard).</p>
       </div>` : ""}
       <div class="form-errors login-error" hidden></div>
       <button type="submit" class="primary" disabled>No changes</button>
@@ -150,6 +156,8 @@ function readPortForm(cur) {
     nativeVlan: num(f.nativeVlan, cur.nativeVlan),
     channelGroup: num(f.channelGroup, cur.channelGroup),
     lacpMode: f.lacpMode ? f.lacpMode.value : cur.lacpMode,
+    portfast: f.portfast ? f.portfast.checked : cur.portfast,
+    bpduguard: f.bpduguard ? f.bpduguard.checked : cur.bpduguard,
   };
 }
 

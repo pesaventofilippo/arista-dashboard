@@ -57,6 +57,8 @@ class SwitchConfig {
       accessVlan: spi?.accessVlanId ?? null,
       trunkAllowed: (spi?.trunkAllowedVlans || "").toLowerCase(),
       nativeVlan: spi?.trunkingNativeVlanId ?? null,
+      portfast: /^\s*spanning-tree portfast\s*$/m.test(text),
+      bpduguard: /^\s*spanning-tree bpduguard enable\s*$/m.test(text),
       channelGroup: cg ? +cg[1] : null,
       lacpMode: cg ? cg[2] : "active",
     };
@@ -180,6 +182,8 @@ function buildCommands(cur, want, { allowChannelGroup }) {
       if (want.trunkAllowed !== cur.trunkAllowed) c.push(`switchport trunk allowed vlan ${want.trunkAllowed}`);
       if (want.nativeVlan !== cur.nativeVlan) c.push(`switchport trunk native vlan ${want.nativeVlan}`);
     }
+    if (want.portfast !== cur.portfast) c.push(want.portfast ? "spanning-tree portfast" : "no spanning-tree portfast");
+    if (want.bpduguard !== cur.bpduguard) c.push(want.bpduguard ? "spanning-tree bpduguard enable" : "no spanning-tree bpduguard");
   }
   if (allowChannelGroup && (want.channelGroup !== cur.channelGroup ||
       (want.channelGroup != null && want.lacpMode !== cur.lacpMode))) {

@@ -89,8 +89,12 @@ function renderBulkPanel(p) {
         <label>Native VLAN <input name="nativeVlan" type="number" min="1" max="4094" placeholder="unchanged" list="bulk-vlans"></label>
       </div>
       <label>Allowed VLANs (trunk) <input name="trunkAllowed" type="text" placeholder="unchanged, or all, none, 1,10-20"></label>
+      <div class="row2">
+        <label>PortFast ${sel("portfast", [["", "unchanged"], ["on", "on"], ["off", "off"]])}</label>
+        <label>BPDU Guard ${sel("bpduguard", [["", "unchanged"], ["on", "on"], ["off", "off"]])}</label>
+      </div>
       <datalist id="bulk-vlans">${(state.vlans || []).map((v) => `<option value="${v.id}">${escapeHtml(v.name)}</option>`).join("")}</datalist>
-      ${skipped.length ? `<p class="meta hint">VLAN settings are skipped for ${skipped.map((i) => `${escapeHtml(i.name)} (${vlanSkipReason(i)})`).join(", ")}.</p>` : ""}
+      ${skipped.length ? `<p class="meta hint">VLAN and spanning-tree settings are skipped for ${skipped.map((i) => `${escapeHtml(i.name)} (${vlanSkipReason(i)})`).join(", ")}.</p>` : ""}
       <div class="form-errors login-error" hidden></div>
       <button type="submit" class="primary" disabled>No changes</button>
     </form>`;
@@ -114,6 +118,7 @@ function onBulkInput(p, ifaces) {
   const want = {
     description: v("description"), enabled: v("enabled"), mtu: int("mtu"), mode: v("mode"),
     accessVlan: int("accessVlan"), nativeVlan: int("nativeVlan"), trunkAllowed: v("trunkAllowed").toLowerCase().replace(/\s+/g, ""),
+    portfast: v("portfast"), bpduguard: v("bpduguard"),
   };
   const errs = [];
   const vlanOk = (x) => x == null || (Number.isInteger(x) && x >= 1 && x <= 4094);
@@ -131,6 +136,8 @@ function onBulkInput(p, ifaces) {
   if (want.accessVlan != null) vlanCmds.push(`switchport access vlan ${want.accessVlan}`);
   if (want.trunkAllowed) vlanCmds.push(`switchport trunk allowed vlan ${want.trunkAllowed}`);
   if (want.nativeVlan != null) vlanCmds.push(`switchport trunk native vlan ${want.nativeVlan}`);
+  if (want.portfast) vlanCmds.push(want.portfast === "on" ? "spanning-tree portfast" : "no spanning-tree portfast");
+  if (want.bpduguard) vlanCmds.push(want.bpduguard === "on" ? "spanning-tree bpduguard enable" : "no spanning-tree bpduguard");
 
   p.cmds = [];
   if (!errs.length) {
