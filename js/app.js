@@ -142,6 +142,7 @@ function stopMonitor() {
   clearInterval(state.unsavedTicker);
   clearInterval(state.timedTicker);
   showView("ports");
+  stopEvents();
   state.vlans = null;
   state.timed = null;
   state.unsaved = "";
@@ -502,8 +503,10 @@ function onSnapshot(s) {
     $("login-view").hidden = true;
     $("dash-view").hidden = false;
     initConfig();
+    startEventPolling();
   }
   state.snap = s;
+  checkAlerts(s);
   renderHeader(s);
   renderTable();
   refreshPanelFacts();

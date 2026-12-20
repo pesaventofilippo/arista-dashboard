@@ -21,13 +21,18 @@ $("tabs").addEventListener("click", (ev) => {
 function showView(view) {
   state.view = view;
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.view === view);
-  $("ports-view").hidden = view !== "ports";
-  $("vlans-view").hidden = view !== "vlans";
+  for (const v of ["ports", "vlans", "events"]) $(`${v}-view`).hidden = v !== view;
   clearInterval(state.vlanTicker);
   if (view === "vlans") {
     loadVlans();
     state.vlanTicker = setInterval(loadVlans, VLAN_REFRESH_MS);
   }
+  if (view === "events") {
+    state.unreadAlerts = 0;
+    renderAlertBadge();
+    renderEvents();
+  }
+  if (state.monitor) startEventPolling(); // faster log refresh while the Events tab is open
 }
 
 // ---------- list ----------

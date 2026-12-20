@@ -67,7 +67,7 @@ h1 { margin: 0; font-size: 22px; font-weight: 650; }
 }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--text); color: var(--panel); }
-#search {
+#search, #event-search {
   flex: 1; max-width: 400px; padding: 7px 10px; font: inherit; color: var(--text);
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
 }
@@ -280,3 +280,33 @@ button.portlink {
 }
 button.portlink:hover { border-color: var(--in); }
 button.secondary.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+
+/* ---------- events ---------- */
+.badge {
+  display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 999px;
+  background: var(--bad); color: #fff; font-size: 11px; line-height: 18px; text-align: center;
+}
+#events-view { margin-top: 20px; }
+#events-view .controls { flex-wrap: wrap; }
+#notify-btn { margin-left: auto; padding: 6px 12px; font-size: 13px; }
+#notify-btn.on { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+#alerts { margin-bottom: 14px; }
+#alerts h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+#alerts .meta { margin: 0; }
+ul.alerts {
+  list-style: none; margin: 0; padding: 4px 0; max-height: 220px; overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+}
+ul.alerts li { display: flex; align-items: center; gap: 10px; padding: 5px 12px; font-size: 13px; }
+ul.alerts .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--ok); }
+ul.alerts li.warn .dot { background: var(--warn); }
+ul.alerts li.bad .dot { background: var(--bad); }
+ul.alerts .time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.ports.events td { white-space: normal; vertical-align: top; font-size: 13px; }
+.ports.events td.time, .ports.events td.src { white-space: nowrap; color: var(--muted); }
+.ports.events td.msg { overflow-wrap: anywhere; }
+.ports.events .sev { font-size: 12px; font-weight: 600; color: var(--muted); }
+.ports.events tr.sev0 .sev, .ports.events tr.sev1 .sev, .ports.events tr.sev2 .sev, .ports.events tr.sev3 .sev { color: var(--bad); }
+.ports.events tr.sev4 .sev { color: var(--warn); }
+.ports.events tr.sev5 .sev { color: var(--in); }
+.ports.events tbody tr { cursor: default; }

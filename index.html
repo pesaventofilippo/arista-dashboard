@@ -54,6 +54,7 @@
     <nav class="tabs" id="tabs">
       <button data-view="ports" class="on">Ports</button>
       <button data-view="vlans">VLANs</button>
+      <button data-view="events">Events</button>
     </nav>
 
     <div id="ports-view">
@@ -117,6 +118,25 @@
       </div>
     </div>
 
+    <div id="events-view" hidden>
+      <section class="controls">
+        <div class="seg" id="event-filter">
+          <button data-f="important" class="on" title="Notice and above, without routine config-session lines">Important</button>
+          <button data-f="all">All</button>
+        </div>
+        <input id="event-search" type="search" placeholder="Filter by text, port or message type…">
+        <span class="meta" id="event-meta"></span>
+        <button class="secondary" id="notify-btn" hidden>Enable notifications</button>
+      </section>
+      <section id="alerts"></section>
+      <div class="table-wrap">
+        <table class="ports events">
+          <thead><tr><th>Time</th><th>Severity</th><th>Type</th><th>Message</th></tr></thead>
+          <tbody id="event-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="scrim" id="scrim" hidden></div>
     <aside class="drawer" id="drawer" hidden>
       <div class="drawer-head">
@@ -134,5 +154,6 @@
   <script src="js/app.js"></script>
   <script src="js/panel.js"></script>
   <script src="js/vlans.js"></script>
+  <script src="js/events.js"></script>
 </body>
 </html>
