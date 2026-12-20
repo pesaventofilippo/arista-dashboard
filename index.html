@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Switch dashboard</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Sign-in -->
+  <main id="login-view" class="login" hidden>
+    <form id="login-form" class="login-card" autocomplete="on">
+      <h1>Connect to switch</h1>
+      <p class="meta">Talks to the switch's eAPI directly from this browser.</p>
+      <label>Switch address
+        <input name="address" type="text" placeholder="https://10.0.0.1" required autocomplete="url">
+      </label>
+      <label>Username
+        <input name="username" type="text" required autocomplete="username">
+      </label>
+      <label>Password
+        <input name="password" type="password" autocomplete="current-password">
+      </label>
+      <label class="check">
+        <input name="remember" type="checkbox" checked>
+        Stay signed in until this tab is closed
+      </label>
+      <div class="login-error" id="login-error" hidden></div>
+      <button type="submit" id="login-submit">Connect</button>
+    </form>
+  </main>
+
+  <!-- Dashboard -->
+  <div id="dash-view" hidden>
+    <header class="top">
+      <div>
+        <h1 id="hostname">Switch</h1>
+        <p class="meta" id="sysmeta">Connecting…</p>
+      </div>
+      <div class="top-right">
+        <div class="conn" id="conn"><span class="dot"></span><span id="conn-text">Connecting…</span></div>
+        <button class="link" id="signout">Sign out</button>
+      </div>
+    </header>
+
+    <div class="banner" id="banner" hidden></div>
+
+    <section class="cards">
+      <div class="card"><div class="label">Ports up</div><div class="value" id="c-ports">—</div></div>
+      <div class="card"><div class="label">Total in</div><div class="value" id="c-in">—</div></div>
+      <div class="card"><div class="label">Total out</div><div class="value" id="c-out">—</div></div>
+      <div class="card"><div class="label">Ports with errors</div><div class="value" id="c-err">—</div></div>
+    </section>
+
+    <section class="controls">
+      <div class="seg" id="filter">
+        <button data-f="all" class="on">All</button>
+        <button data-f="connected">Connected</button>
+        <button data-f="active">With traffic</button>
+      </div>
+      <input id="search" type="search" placeholder="Filter by name, description, VLAN…">
+    </section>
+
+    <div class="table-wrap">
+      <table class="ports">
+        <thead>
+          <tr>
+            <th>Port</th>
+            <th>Description</th>
+            <th>Status</th>
+            <th class="num">Speed</th>
+            <th class="num">MTU</th>
+            <th>VLAN</th>
+            <th class="num in">In</th>
+            <th class="num out">Out</th>
+            <th>Utilization</th>
+            <th class="num">In pps</th>
+            <th class="num">Out pps</th>
+            <th class="num" title="Cumulative in + out errors since counters were last cleared">Errors</th>
+            <th>Last 5 min</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="js/eapi.js"></script>
+  <script src="js/monitor.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
