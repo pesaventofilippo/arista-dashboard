@@ -3,9 +3,18 @@
 A browser-only dashboard for an Arista switch running EOS 4.18, built on eAPI.
 No backend: the page calls the switch's eAPI directly with `fetch`.
 
-Version 1 is read-only: live per-port traffic (bps / pps), link status, speed,
-MTU, VLAN / Port-Channel membership, utilization, error counters and
-5-minute sparklines.
+Read-only for now:
+
+- **Hardware strip**: CPU, memory (excluding cache), hottest temperature
+  sensor, fans, PSU power draw, spanning-tree stability. Hover for details.
+- **Per port**: traffic (bps, hover for pps), utilization, 5-minute
+  sparkline, link state with time since the last change, speed, MTU,
+  VLAN or Port-Channel membership (flagged if LACP isn't bundling), LLDP
+  neighbor or learned MACs, drops and errors per second over the last
+  minute (or the totals when quiet).
+- **Port-Channels**: members up out of total.
+- **Search**: port, description, VLAN, neighbor, or (part of) a MAC address
+  in any format, to find where a device is plugged in.
 
 ## Switch setup (once)
 
@@ -55,9 +64,17 @@ attaches cookies or cached logins: only the page's own `Authorization` header.
 ## How rates are computed
 
 Every second the page runs `show interfaces counters`. Every 5 s it adds
-`show interfaces` (MTU, bandwidth, error details) and `show interfaces status`
-(link state, VLAN / mode, transceiver type), and every 60 s `show version` +
-`show hostname` for the header. It's all one eAPI request per second.
+`show interfaces` (MTU, bandwidth, errors, link changes) and
+`show interfaces status` (link state, VLAN / mode), and every 60 s
+`show version` + `show hostname`. Separately, every 15 s it reads
+environment (temperature, cooling, power), LLDP, Port-Channels, the MAC
+table and spanning tree (`SLOW_CMDS` in `js/health.js`), and every 10 s
+`show processes top once` as text for CPU and memory, because that one
+isn't converted to JSON on 4.18.
+
+Switch timestamps (link changes, STP) are converted with the switch's clock
+offset, measured from `counterRefreshTime`, so a switch without NTP still
+shows correct ages.
 
 What EOS 4.18 gives us, measured on this 7050QX:
 
@@ -84,7 +101,8 @@ isn't counted twice. Error counts are cumulative since the last
 index.html       sign-in form + dashboard markup
 css/style.css
 js/eapi.js       EapiClient: runCmds over fetch, error kinds (network/auth/command…)
-js/monitor.js    SwitchMonitor: polling loop, rate math, history
+js/health.js     parsers for environment, LLDP, LACP, MAC table, STP, top
+js/monitor.js    SwitchMonitor: polling schedule, rate math, history
 js/app.js        UI: sign-in, rendering, filters
 ```
 
@@ -104,5 +122,3 @@ js/app.js        UI: sign-in, rendering, filters
 - Config editing (MTU, access/trunk VLANs, Port-Channel membership,
   shutdown, description) through `configure session`, so every change is
   shown as a diff and committed atomically (or aborted).
-- More stats: CPU/memory, temperature and fans (`show environment`), LLDP
-  topology.

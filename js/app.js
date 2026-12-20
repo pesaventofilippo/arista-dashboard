@@ -44,6 +44,36 @@ function fmtUptime(sec) {
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
 }
 
+/** Compact age: 45s, 12m, 3h, 21d. */
+function fmtAge(sec) {
+  if (sec == null || !Number.isFinite(sec)) return "";
+  sec = Math.max(0, sec);
+  if (sec < 60) return `${Math.floor(sec)}s`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}m`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)}h`;
+  return `${Math.floor(sec / 86400)}d`;
+}
+
+/** Events per second: 0.03, 2.4, 57, 1.2K */
+function fmtEventRate(v) {
+  if (v < 1) return v.toFixed(2);
+  if (v < 10) return v.toFixed(1);
+  if (v < 1000) return v.toFixed(0);
+  return `${(v / 1000).toFixed(1)}K`;
+}
+
+// Switch timestamps (link changes, STP) are in the switch's clock, which may be off from ours.
+const clockOffset = () => state.snap?.system?.clockOffset || 0;
+const switchNow = () => Date.now() / 1000 + clockOffset();
+const fmtSwitchTime = (ts) => new Date((ts - clockOffset()) * 1000).toLocaleString();
+
+const normMac = (s) => String(s || "").toLowerCase().replace(/[^0-9a-f]/g, "");
+/** The search box holds (part of) a MAC address: at least 4 hex digits, any separators. */
+function macQuery() {
+  const q = state.query;
+  return q && /^[0-9a-f:.\-]+$/i.test(q) && normMac(q).length >= 4 ? normMac(q) : null;
+}
+
 const STATUS_TEXT = { connected: "Connected", notconnect: "No link", disabled: "Disabled", errdisabled: "Err-disabled" };
 
 function escapeHtml(s) {
@@ -147,16 +177,138 @@ function renderHeader(s) {
   $("c-ports").textContent = sum.portsTotal != null ? `${sum.portsUp} / ${sum.portsTotal}` : "—";
   $("c-in").textContent = fmtBps(sum.inBps);
   $("c-out").textContent = fmtBps(sum.outBps);
-  $("c-err").textContent = sum.portsWithErrors ?? "—";
+  $("c-err").textContent = sum.portsDropping ?? "—";
+  renderHealth(s.health);
 
   $("banner").hidden = s.ok;
   if (!s.ok) $("banner").innerHTML = `Lost contact with the switch, retrying. ${explainError(s.error, state.client.baseUrl)}`;
 }
 
+// ---------- hardware strip ----------
+
+function chip(label, value, level, title) {
+  return `<div class="chip ${level}" title="${escapeHtml(title)}"><span class="dot"></span>` +
+         `<span class="k">${label}</span><span class="v">${escapeHtml(value)}</span></div>`;
+}
+
+function renderHealth(h) {
+  if (!h) return;
+  const chips = [];
+  const cpu = h.cpu || {};
+  if (cpu.cpu != null) {
+    chips.push(chip("CPU", `${Math.round(cpu.cpu)}%`, cpu.cpu >= 90 ? "bad" : cpu.cpu >= 70 ? "warn" : "ok",
+      cpu.load ? `Load average ${cpu.load.join(" / ")} (1 / 5 / 15 min)` : ""));
+  }
+  if (cpu.mem != null) {
+    const gib = (kib) => (kib / 1048576).toFixed(1);
+    chips.push(chip("Memory", `${Math.round(cpu.mem)}%`, cpu.mem >= 90 ? "bad" : cpu.mem >= 80 ? "warn" : "ok",
+      `${gib(cpu.memUsedKiB)} of ${gib(cpu.memTotalKiB)} GiB used, not counting cache`));
+  }
+  if (h.temps?.length) {
+    const hottest = h.temps.reduce((a, b) => (b.current > a.current ? b : a));
+    const bad = h.temps.some((t) => t.alert || t.current >= t.overheat);
+    const warn = h.temps.some((t) => t.current >= t.overheat - 10);
+    const lines = h.temps.map((t) => `${t.description}: ${t.current.toFixed(1)}°C (overheat at ${t.overheat}°C)`);
+    if (h.cooling?.ambient != null) lines.unshift(`Ambient: ${h.cooling.ambient}°C`);
+    chips.push(chip("Temp", `${Math.round(hottest.current)}°C`, bad ? "bad" : warn ? "warn" : "ok", lines.join("\n")));
+  }
+  if (h.cooling?.fans?.length) {
+    const c = h.cooling;
+    const bad = c.status !== "coolingOk" || c.fans.some((f) => f.status !== "ok");
+    const avg = c.fans.reduce((s, f) => s + (f.speed || 0), 0) / c.fans.length;
+    const value = c.mode === "manual" ? `${c.override ?? Math.round(avg)}% · manual` : `${Math.round(avg)}%`;
+    const lines = c.fans.map((f) => `Fan ${f.label}: ${f.speed}% (${f.status})`);
+    lines.unshift(`Mode: ${c.mode}${c.airflow ? `, airflow ${c.airflow}` : ""}`);
+    chips.push(chip("Fans", value, bad ? "bad" : "ok", lines.join("\n")));
+  }
+  if (h.power?.length) {
+    const ok = h.power.filter((p) => p.state === "ok").length;
+    const watts = h.power.reduce((s, p) => s + (p.output || 0), 0);
+    const lines = h.power.map((p) => `PSU ${p.id} ${p.model}: ${p.output} W of ${p.capacity} W (${p.state})`);
+    chips.push(chip("Power", `${Math.round(watts)} W · ${ok}/${h.power.length} PSU`, ok < h.power.length ? "bad" : "ok", lines.join("\n")));
+  }
+  if (h.stp?.protocol) {
+    const st = h.stp;
+    const age = st.lastChange ? switchNow() - st.lastChange : null;
+    const level = st.inconsistent ? "bad" : age != null && age < 600 ? "warn" : "ok";
+    const value = age != null ? `changed ${fmtAge(age)} ago` : "stable";
+    const lines = [
+      st.lastChange && `Last port state change: ${fmtSwitchTime(st.lastChange)}`,
+      `${st.blocking} port(s) blocking`,
+      st.inconsistent && `${st.inconsistent} port(s) inconsistent (loop/root guard, bridge assurance)`,
+    ].filter(Boolean);
+    chips.push(chip(st.protocol.toUpperCase(), value, level, lines.join("\n")));
+  }
+  $("health").innerHTML = chips.join("");
+}
+
+// ---------- table ----------
+
+function neighborInfo(i) {
+  const mq = macQuery();
+  if (mq) {
+    const m = i.macs.find((x) => normMac(x.mac).includes(mq));
+    if (m) return { text: m.mac, title: `VLAN ${m.vlan} · ${m.type}`, cls: "match" };
+  }
+  if (i.neighbor) {
+    const n = i.neighbor;
+    const name = n.systemName || n.chassisId;
+    return {
+      text: n.port ? `${name} · ${n.port}` : name,
+      title: [n.systemName && `System: ${n.systemName}`, `Chassis: ${n.chassisId}`, n.port && `Port: ${n.port}`,
+              n.mgmtAddress && `Management: ${n.mgmtAddress}`, n.description].filter(Boolean).join("\n"),
+      cls: n.systemName ? "" : "muted",
+    };
+  }
+  if (i.macs.length) {
+    const list = i.macs.slice(0, 30).map((m) => `${m.mac}  VLAN ${m.vlan}`);
+    if (i.macs.length > 30) list.push(`… and ${i.macs.length - 30} more`);
+    return { text: i.macs.length === 1 ? i.macs[0].mac : `${i.macs.length} MACs`, title: list.join("\n"), cls: "muted" };
+  }
+  return { text: "", title: "", cls: "" };
+}
+
+function statusInfo(i) {
+  let sub = "", subCls = "";
+  const tips = [];
+  if (i.portChannel) {
+    const p = i.portChannel;
+    sub = `${p.active}/${p.total} up`;
+    if (p.active < p.total) subCls = "warn";
+    tips.push(`${p.active} of ${p.total} members active (${p.protocol}${p.mode ? `, ${p.mode}` : ""})`);
+  }
+  if (i.lastChange) {
+    const age = switchNow() - i.lastChange;
+    if (!i.portChannel) {
+      sub = fmtAge(age);
+      if (age < 3600) subCls = "warn";
+    }
+    tips.push(`${i.linkStatus === "connected" ? "Up" : "Down"} since ${fmtSwitchTime(i.lastChange)}`);
+  }
+  if (i.linkChanges != null) tips.push(`${i.linkChanges} link changes since counters were cleared`);
+  if (i.stp && i.linkStatus === "connected") {
+    tips.push(`STP: ${i.stp.role}, ${i.stp.state}${i.stp.edge ? ", edge port" : ""}`);
+    if (i.stp.inconsistent.length) { sub = `STP ${i.stp.inconsistent.join(", ")}`; subCls = "bad"; }
+    else if (i.stp.state !== "forwarding") { sub = `STP ${i.stp.state}`; subCls = "warn"; }
+  }
+  return { sub, subCls, title: tips.join("\n") };
+}
+
+function eventCell(td, base, rate, total, activeCls, title) {
+  if (rate > 0) {
+    td.textContent = `${fmtEventRate(rate)}/s`;
+    td.className = `${base} ${activeCls}`;
+  } else {
+    td.textContent = total.toLocaleString();
+    td.className = `${base} past`;
+  }
+  td.title = title;
+}
+
 function makeRow() {
   const tr = document.createElement("tr");
-  const names = ["name", "desc", "status", "speed num", "mtu num", "vlan", "in num", "out num", "utilcell",
-                 "inpps num", "outpps num", "errs num", "sparkcell"];
+  const names = ["name", "neighbor", "status", "speed num", "mtu num", "vlan", "in num", "out num", "utilcell",
+                 "drops num", "errs num", "sparkcell"];
   const cells = {};
   for (const n of names) {
     const td = document.createElement("td");
@@ -164,7 +316,7 @@ function makeRow() {
     tr.appendChild(td);
     cells[n.split(" ")[0]] = td;
   }
-  cells.name.innerHTML = `<span class="name"></span>`;
+  cells.name.innerHTML = `<span class="name"></span><span class="pdesc"></span>`;
   cells.utilcell.innerHTML = `<div class="util"><div class="bar"><div class="fill"></div></div><span class="pct"></span></div>`;
   const canvas = document.createElement("canvas");
   canvas.className = "spark";
@@ -175,18 +327,27 @@ function makeRow() {
 function updateRow(row, i) {
   const c = row.cells;
   c.name.firstChild.textContent = i.name;
-  c.name.title = i.membership;
-  c.desc.textContent = i.description;
-  c.desc.title = i.description;
-  c.status.innerHTML = `<span class="pill ${escapeHtml(i.linkStatus)}">${escapeHtml(STATUS_TEXT[i.linkStatus] || i.linkStatus)}</span>`;
+  c.name.lastChild.textContent = i.description;
+  c.name.title = [i.description, i.membership].filter(Boolean).join("\n");
+  const nb = neighborInfo(i);
+  c.neighbor.textContent = nb.text;
+  c.neighbor.title = nb.title;
+  c.neighbor.className = `neighbor ${nb.cls}`;
+  const st = statusInfo(i);
+  c.status.innerHTML = `<span class="pill ${escapeHtml(i.linkStatus)}">${escapeHtml(STATUS_TEXT[i.linkStatus] || i.linkStatus)}</span>` +
+    (st.sub ? `<span class="sub ${st.subCls}">${escapeHtml(st.sub)}</span>` : "");
+  c.status.title = st.title;
   c.speed.textContent = i.linkStatus === "connected" ? fmtSpeed(i.bandwidth) : "—";
   c.speed.title = i.type || "";
   c.mtu.textContent = i.mtu ?? "—";
   c.vlan.textContent = i.vlan;
+  const lagProblem = i.lacp && !i.lacp.ok && i.linkStatus === "connected";
+  c.vlan.classList.toggle("warn", !!lagProblem);
+  c.vlan.title = i.lacp ? (i.lacp.ok ? `Active member of ${i.lacp.po}` : `${i.lacp.po}: ${i.lacp.reason}`) : "";
   c.in.textContent = fmtBps(i.inBps);
   c.out.textContent = fmtBps(i.outBps);
-  c.inpps.textContent = fmtPps(i.inPps);
-  c.outpps.textContent = fmtPps(i.outPps);
+  c.in.title = fmtPps(i.inPps);
+  c.out.title = fmtPps(i.outPps);
 
   const pct = i.util == null ? null : Math.min(1, i.util) * 100;
   const fill = c.utilcell.querySelector(".fill");
@@ -194,12 +355,16 @@ function updateRow(row, i) {
   fill.className = "fill" + (pct >= 95 ? " bad" : pct >= 80 ? " warn" : "");
   c.utilcell.querySelector(".pct").textContent = pct == null ? "" : pct < 1 && pct > 0 ? "<1%" : `${pct.toFixed(0)}%`;
 
+  const r = i.eventRates;
+  const perSec = (v) => (r ? `${fmtEventRate(v)}/s` : "—");
+  eventCell(c.drops, "drops num", i.dropRate, i.discards.in + i.discards.out, "active-warn",
+    `Last minute: in ${perSec(r?.drops.in)} · out ${perSec(r?.drops.out)}\n` +
+    `Since counters were cleared: in ${i.discards.in.toLocaleString()} · out ${i.discards.out.toLocaleString()}`);
   const e = i.errors;
-  const totalErr = e.in + e.out;
-  c.errs.textContent = totalErr.toLocaleString();
-  c.errs.classList.toggle("has", totalErr > 0);
-  c.errs.title = `in ${e.in} · out ${e.out} · FCS ${e.fcs} · align ${e.align} · symbol ${e.symbol} · runts ${e.runts} · giants ${e.giants}\n` +
-                 `discards: in ${i.discards.in} · out ${i.discards.out}`;
+  eventCell(c.errs, "errs num", i.errorRate, e.in + e.out, "active-bad",
+    `Last minute: in ${perSec(r?.errors.in)} · out ${perSec(r?.errors.out)}\n` +
+    `Since counters were cleared: in ${e.in} · out ${e.out}\n` +
+    `FCS ${e.fcs} · alignment ${e.align} · symbol ${e.symbol} · runts ${e.runts} · giants ${e.giants}`);
 
   row.tr.classList.toggle("down", i.linkStatus !== "connected");
   row.tr.classList.toggle("idle", !(i.inBps > 0 || i.outBps > 0));
@@ -237,8 +402,11 @@ function visible(i) {
   if (state.filter === "connected" && i.linkStatus !== "connected") return false;
   if (state.filter === "active" && !(i.inBps > 0 || i.outBps > 0)) return false;
   if (state.query) {
-    const hay = `${i.name} ${i.description} ${i.vlan}`.toLowerCase();
-    if (!hay.includes(state.query)) return false;
+    const n = i.neighbor || {};
+    const hay = `${i.name} ${i.description} ${i.vlan} ${n.systemName || ""} ${n.port || ""}`.toLowerCase();
+    const mq = macQuery();
+    const macHit = mq && (i.macs.some((m) => normMac(m.mac).includes(mq)) || normMac(n.chassisId).includes(mq));
+    if (!hay.includes(state.query) && !macHit) return false;
   }
   return true;
 }
@@ -267,7 +435,7 @@ function renderTable() {
       if (!g) {
         g = document.createElement("tr");
         g.className = "group";
-        g.innerHTML = `<td colspan="13"></td>`;
+        g.innerHTML = `<td colspan="12"></td>`;
         state.groupRows.set(i.group, g);
       }
       place(g);

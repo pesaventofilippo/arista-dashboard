@@ -68,7 +68,7 @@ h1 { margin: 0; font-size: 22px; font-weight: 650; }
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--text); color: var(--panel); }
 #search {
-  flex: 1; max-width: 340px; padding: 7px 10px; font: inherit; color: var(--text);
+  flex: 1; max-width: 400px; padding: 7px 10px; font: inherit; color: var(--text);
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
 }
 
@@ -82,7 +82,8 @@ table.ports { width: 100%; border-collapse: separate; border-spacing: 0; }
 .ports th.out { color: var(--out); }
 .ports td.in { color: var(--in); font-weight: 600; }
 .ports td.out { color: var(--out); font-weight: 600; }
-.ports td.desc { max-width: 220px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.ports td.name { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.ports .pdesc { margin-left: 8px; color: var(--muted); }
 .ports tr.group td {
   background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 600;
   text-transform: uppercase; letter-spacing: .04em; padding: 6px 10px;
@@ -105,7 +106,6 @@ table.ports { width: 100%; border-collapse: separate; border-spacing: 0; }
 .util .fill.bad { background: var(--bad); }
 .util .pct { width: 42px; text-align: right; color: var(--muted); font-size: 12px; }
 
-td.errs.has { color: var(--bad); font-weight: 600; }
 canvas.spark { display: block; }
 
 @media (max-width: 1100px) {
@@ -149,3 +149,32 @@ code { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background
 }
 .login-error ul { margin: 6px 0 0; padding-left: 18px; }
 .login-error li + li { margin-top: 4px; }
+
+/* ---------- hardware strip ---------- */
+.health { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.health:empty { display: none; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 999px;
+  font-size: 13px; cursor: default;
+}
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.chip.warn .dot { background: var(--warn); }
+.chip.bad .dot { background: var(--bad); }
+.chip.bad { border-color: color-mix(in srgb, var(--bad) 50%, var(--line)); }
+.chip .k { color: var(--muted); }
+.chip .v { font-weight: 600; }
+
+/* ---------- table additions ---------- */
+.ports td.neighbor { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.ports td.neighbor.muted { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.ports td.neighbor.match {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 600;
+  background: color-mix(in srgb, var(--in) 14%, transparent);
+}
+.ports .sub { margin-left: 6px; color: var(--muted); font-size: 12px; }
+.ports .sub.warn, .ports td.vlan.warn { color: var(--warn); font-weight: 600; }
+.ports .sub.bad { color: var(--bad); font-weight: 600; }
+.ports td.past { color: var(--muted); }
+.ports td.active-warn { color: var(--warn); font-weight: 600; }
+.ports td.active-bad { color: var(--bad); font-weight: 600; }

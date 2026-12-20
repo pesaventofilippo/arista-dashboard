@@ -43,13 +43,15 @@
       </div>
     </header>
 
+    <section class="health" id="health"></section>
+
     <div class="banner" id="banner" hidden></div>
 
     <section class="cards">
       <div class="card"><div class="label">Ports up</div><div class="value" id="c-ports">—</div></div>
       <div class="card"><div class="label">Total in</div><div class="value" id="c-in">—</div></div>
       <div class="card"><div class="label">Total out</div><div class="value" id="c-out">—</div></div>
-      <div class="card"><div class="label">Ports with errors</div><div class="value" id="c-err">—</div></div>
+      <div class="card" title="Ports that dropped or errored packets in the last minute"><div class="label">Ports dropping now</div><div class="value" id="c-err">—</div></div>
     </section>
 
     <section class="controls">
@@ -58,7 +60,7 @@
         <button data-f="connected">Connected</button>
         <button data-f="active">With traffic</button>
       </div>
-      <input id="search" type="search" placeholder="Filter by name, description, VLAN…">
+      <input id="search" type="search" placeholder="Filter by port, description, VLAN, neighbor or MAC…">
     </section>
 
     <div class="table-wrap">
@@ -66,17 +68,16 @@
         <thead>
           <tr>
             <th>Port</th>
-            <th>Description</th>
+            <th title="LLDP neighbor, or the MAC addresses learned on the port">Neighbor</th>
             <th>Status</th>
             <th class="num">Speed</th>
             <th class="num">MTU</th>
             <th>VLAN</th>
-            <th class="num in">In</th>
-            <th class="num out">Out</th>
+            <th class="num in" title="Hover a value for packets per second">In</th>
+            <th class="num out" title="Hover a value for packets per second">Out</th>
             <th>Utilization</th>
-            <th class="num">In pps</th>
-            <th class="num">Out pps</th>
-            <th class="num" title="Cumulative in + out errors since counters were last cleared">Errors</th>
+            <th class="num" title="Discarded packets per second over the last minute, or the total since counters were cleared">Drops</th>
+            <th class="num" title="Errored packets per second over the last minute, or the total since counters were cleared">Errors</th>
             <th>Last 5 min</th>
           </tr>
         </thead>
@@ -86,6 +87,7 @@
   </div>
 
   <script src="js/eapi.js"></script>
+  <script src="js/health.js"></script>
   <script src="js/monitor.js"></script>
   <script src="js/app.js"></script>
 </body>
