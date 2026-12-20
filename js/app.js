@@ -144,6 +144,7 @@ function stopMonitor() {
   showView("ports");
   stopEvents();
   state.vlans = null;
+  state.selected.clear();
   state.timed = null;
   state.unsaved = "";
   $("notice").hidden = true;
@@ -323,7 +324,7 @@ function eventCell(td, base, rate, total, activeCls, title) {
 
 function makeRow() {
   const tr = document.createElement("tr");
-  const names = ["name", "neighbor", "status", "speed num", "mtu num", "vlan", "in num", "out num", "utilcell",
+  const names = ["sel", "name", "neighbor", "status", "speed num", "mtu num", "vlan", "in num", "out num", "utilcell",
                  "drops num", "errs num", "sparkcell"];
   const cells = {};
   for (const n of names) {
@@ -332,6 +333,7 @@ function makeRow() {
     tr.appendChild(td);
     cells[n.split(" ")[0]] = td;
   }
+  cells.sel.innerHTML = `<input type="checkbox" aria-label="Select port">`;
   cells.name.innerHTML = `<span class="name"></span><span class="pdesc"></span>`;
   cells.utilcell.innerHTML = `<div class="util"><div class="bar"><div class="fill"></div></div><span class="pct"></span></div>`;
   const canvas = document.createElement("canvas");
@@ -451,7 +453,7 @@ function renderTable() {
       if (!g) {
         g = document.createElement("tr");
         g.className = "group";
-        g.innerHTML = `<td colspan="12"></td>`;
+        g.innerHTML = `<td colspan="13"></td>`;
         state.groupRows.set(i.group, g);
       }
       place(g);
@@ -461,6 +463,9 @@ function renderTable() {
       row = makeRow();
       const name = i.name;
       row.tr.addEventListener("click", () => openPortPanel(name));
+      const box = row.cells.sel.firstChild;
+      row.cells.sel.addEventListener("click", (ev) => ev.stopPropagation()); // selecting doesn't open the panel
+      box.addEventListener("change", () => toggleSelected(name, box.checked));
       state.rows.set(name, row);
     }
     seen.add(i.name);
@@ -468,6 +473,7 @@ function renderTable() {
     row.tr.hidden = !show;
     if (show) groupCount.set(i.group, (groupCount.get(i.group) || 0) + 1);
     updateRow(row, i);
+    row.cells.sel.firstChild.checked = state.selected.has(i.name);
     place(row.tr);
   }
   for (const [name, row] of state.rows) {
@@ -478,6 +484,7 @@ function renderTable() {
     g.hidden = n === 0;
     g.firstChild.textContent = `${GROUP_TITLE[group] || group} · ${n}`;
   }
+  renderSelection();
 }
 
 // ---------- live updates ----------

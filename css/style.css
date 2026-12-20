@@ -313,3 +313,14 @@ ul.alerts .time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .clear-row { margin-top: -6px; font-size: 13px; }
 .clear-row .warnbox .actions { margin-top: 10px; }
 #clear-all-btn { margin-left: auto; font-size: 13px; }
+
+/* ---------- selection / bulk ---------- */
+.ports th.sel, .ports td.sel { width: 28px; padding-right: 0; }
+.ports td.sel input, .ports th.sel input { margin: 0; cursor: pointer; }
+.selbar {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 8px 12px; border-radius: 10px;
+  background: color-mix(in srgb, var(--in) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--in) 35%, transparent);
+}
+.selbar span { font-weight: 600; }
+.selbar .primary { padding: 6px 12px; }
+.bulk-ports { font-size: 13px; }

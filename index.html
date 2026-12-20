@@ -75,10 +75,16 @@
       <button class="link" id="clear-all-btn">Clear all counters…</button>
     </section>
 
+    <div class="selbar" id="selbar" hidden>
+      <span id="sel-text"></span>
+      <button class="primary" id="bulk-edit-btn">Edit selected…</button>
+      <button class="link" id="sel-clear">Clear selection</button>
+    </div>
     <div class="table-wrap">
       <table class="ports">
         <thead>
           <tr>
+            <th class="sel"><input type="checkbox" id="select-all" aria-label="Select all shown ports"></th>
             <th>Port</th>
             <th title="LLDP neighbor, or the MAC addresses learned on the port">Neighbor</th>
             <th>Status</th>
@@ -156,5 +162,6 @@
   <script src="js/panel.js"></script>
   <script src="js/vlans.js"></script>
   <script src="js/events.js"></script>
+  <script src="js/bulk.js"></script>
 </body>
 </html>
