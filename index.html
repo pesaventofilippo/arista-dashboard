@@ -55,6 +55,7 @@
       <button data-view="ports" class="on">Ports</button>
       <button data-view="vlans">VLANs</button>
       <button data-view="events">Events</button>
+      <button data-view="config">Config</button>
     </nav>
 
     <div id="ports-view">
@@ -144,6 +145,33 @@
       </div>
     </div>
 
+    <div id="config-view" hidden>
+      <section class="config-grid">
+        <div class="card">
+          <h3>Backup</h3>
+          <div class="actions">
+            <button class="secondary" id="dl-running">Download running-config</button>
+            <button class="secondary" id="dl-startup">Download startup-config</button>
+          </div>
+          <h3>Snapshots in this browser</h3>
+          <div class="actions">
+            <input id="snap-name" type="text" placeholder="Name, e.g. before VLAN change">
+            <button class="primary" id="snap-save">Save snapshot</button>
+          </div>
+          <ul class="snaps" id="snap-list"></ul>
+        </div>
+        <div class="card">
+          <h3>Compare</h3>
+          <div class="cmp-row">
+            <select id="cmp-a"></select><span class="meta">→</span><select id="cmp-b"></select>
+            <button class="primary" id="cmp-run">Compare</button>
+          </div>
+          <label class="upload meta">Or compare a file: <input type="file" id="cmp-upload" accept=".txt,.cfg,.conf,text/plain"></label>
+        </div>
+      </section>
+      <section id="cmp-result"></section>
+    </div>
+
     <div class="scrim" id="scrim" hidden></div>
     <aside class="drawer" id="drawer" hidden>
       <div class="drawer-head">
@@ -163,5 +191,6 @@
   <script src="js/vlans.js"></script>
   <script src="js/events.js"></script>
   <script src="js/bulk.js"></script>
+  <script src="js/backup.js"></script>
 </body>
 </html>

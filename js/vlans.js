@@ -21,7 +21,8 @@ $("tabs").addEventListener("click", (ev) => {
 function showView(view) {
   state.view = view;
   for (const b of $("tabs").children) b.classList.toggle("on", b.dataset.view === view);
-  for (const v of ["ports", "vlans", "events"]) $(`${v}-view`).hidden = v !== view;
+  for (const v of ["ports", "vlans", "events", "config"]) $(`${v}-view`).hidden = v !== view;
+  if (view === "config") renderConfigView();
   clearInterval(state.vlanTicker);
   if (view === "vlans") {
     loadVlans();

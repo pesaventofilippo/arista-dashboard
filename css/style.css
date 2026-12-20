@@ -324,3 +324,26 @@ ul.alerts .time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .selbar span { font-weight: 600; }
 .selbar .primary { padding: 6px 12px; }
 .bulk-ports { font-size: 13px; }
+
+/* ---------- config tab ---------- */
+#config-view { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
+.config-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.config-grid .card { display: flex; flex-direction: column; gap: 10px; }
+.config-grid h3 { margin: 4px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.config-grid .actions { flex-wrap: wrap; }
+#snap-name, .cmp-row select {
+  padding: 7px 9px; font: inherit; color: var(--text); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 8px; min-width: 0;
+}
+#snap-name { flex: 1; }
+.cmp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cmp-row select { flex: 1; }
+ul.snaps { list-style: none; margin: 0; padding: 0; font-size: 13px; max-height: 240px; overflow-y: auto; }
+ul.snaps li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+ul.snaps li > span { flex: 1; }
+button.link.danger { color: var(--bad); }
+label.upload { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+#cmp-result .add { color: var(--ok); font-weight: 600; }
+#cmp-result .del { color: var(--bad); font-weight: 600; }
+#cmp-result pre.diff { max-height: 70vh; overflow: auto; }
+@media (max-width: 1100px) { .config-grid { grid-template-columns: 1fr; } }
