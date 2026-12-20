@@ -20,6 +20,10 @@ Configuration (click any port):
 
 - Description, enabled/shutdown, MTU, access/trunk mode, access VLAN,
   allowed and native VLANs, Port-Channel membership with LACP mode.
+- **VLANs tab**: every VLAN with its ports and learned MACs. Create a VLAN,
+  rename it, suspend/activate it, or delete it (VLAN 1 excepted). The panel
+  lists the VLAN's ports (click one to jump to it) and warns which access
+  ports would lose connectivity on suspend/delete.
 - **Unsaved changes** in the header when running-config differs from
   startup-config, with the diff and a **Save to startup-config** button.
 - **History**: every change made from this browser, with its commands and
@@ -34,9 +38,10 @@ Every edit goes through an EOS configuration session (`js/config.js`):
    Nothing is live yet. Invalid input is refused by the form or by the switch,
    and the session is discarded.
 2. **Apply**: `commit`, or `commit timer 00:02:00` when *Revert automatically*
-   is ticked. It's on by default for anything beyond a description change,
-   and forced on for the interface eAPI is reached through (Management1),
-   so a change that cuts you off undoes itself.
+   is ticked. It's on by default for anything that can cut traffic (port
+   changes beyond a description, suspending or deleting a VLAN) and forced
+   on for the interface eAPI is reached through (Management1), so a change
+   that cuts you off undoes itself.
 3. **Keep / Revert now**: a bar at the bottom left counts down. *Keep*
    confirms (`configure session NAME commit`); *Revert now* rolls back at
    once (`configure session NAME abort`); doing nothing, or closing the tab,
@@ -138,7 +143,8 @@ js/health.js     parsers for environment, LLDP, LACP, MAC table, STP, top
 js/monitor.js    SwitchMonitor: polling schedule, rate math, history
 js/config.js     SwitchConfig: sessions, diff, commit/timer, save; form → commands
 js/app.js        UI: sign-in, rendering, filters
-js/panel.js      UI: port drawer, review/apply, Keep/Revert bar, unsaved, history
+js/panel.js      UI: drawer, shared review/apply flow, port panel, Keep/Revert bar, unsaved, history
+js/vlans.js      UI: VLANs tab and VLAN panel
 ```
 
 ## Troubleshooting
@@ -156,4 +162,3 @@ js/panel.js      UI: port drawer, review/apply, Keep/Revert bar, unsaved, histor
 ## Next steps
 
 - Bulk edit: select several ports and apply the same change in one session.
-- VLAN page: create, rename and delete VLANs and see their member ports.

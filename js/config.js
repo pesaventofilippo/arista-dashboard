@@ -62,6 +62,21 @@ class SwitchConfig {
     };
   }
 
+  /** All VLANs with their member ports and learned-MAC counts, sorted by id. */
+  async vlanState() {
+    const [v, counts] = await this.client.runCmds(["show vlan", "show mac address-table count"]);
+    const c = counts.vlanCounts || {};
+    return Object.entries(v.vlans || {}).map(([id, d]) => ({
+      id: +id,
+      name: d.name || "",
+      active: (d.status || "active") === "active",
+      status: d.status || "",
+      dynamic: !!d.dynamic,
+      ports: Array.isArray(d.interfaces) ? d.interfaces : Object.keys(d.interfaces || {}),
+      macs: (c[id]?.dynamic || 0) + (c[id]?.unicast || 0),
+    })).sort((a, b) => a.id - b.id);
+  }
+
   /** Stage commands in a new session. Returns the switch's warnings. Aborts the session on error. */
   async stage(session, cmds) {
     try {
@@ -190,4 +205,33 @@ function updateChangeLog(session, patch) {
   const e = log.find((x) => x.session === session);
   if (e) Object.assign(e, patch, { updatedAt: Date.now() });
   localStorage.setItem(LOG_KEY, JSON.stringify(log));
+}
+
+// ---------- VLANs ----------
+
+const VLAN_NAME_RE = /^[A-Za-z0-9_.-]{1,32}$/; // EOS rejects spaces in VLAN names
+
+function validateVlan(want, existingIds, isNew) {
+  const errs = [];
+  if (isNew) {
+    if (!Number.isInteger(want.id) || want.id < 2 || want.id > 4094) errs.push("VLAN ID must be between 2 and 4094.");
+    else if (existingIds.includes(want.id)) errs.push(`VLAN ${want.id} already exists.`);
+  }
+  if (want.name && !VLAN_NAME_RE.test(want.name)) {
+    errs.push("Name: up to 32 letters, digits, '_', '.' or '-' (no spaces).");
+  }
+  return errs;
+}
+
+/** Commands to create (cur = null) or change a VLAN; [] when nothing changed. */
+function buildVlanCommands(cur, want) {
+  const c = [];
+  if (!cur ? want.name : want.name !== cur.name) c.push(want.name ? `name ${want.name}` : "no name");
+  if (cur ? want.active !== cur.active : !want.active) c.push(want.active ? "state active" : "state suspend");
+  return !cur || c.length ? [`vlan ${want.id}`, ...c] : [];
+}
+
+/** Suspending or deleting a VLAN stops its traffic; creating or renaming doesn't. */
+function isRiskyVlan(cmds) {
+  return cmds.some((c) => /^no vlan\b|^state suspend\b/.test(c));
 }

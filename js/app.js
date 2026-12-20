@@ -141,6 +141,8 @@ function stopMonitor() {
   if (state.panel) closeDrawer();
   clearInterval(state.unsavedTicker);
   clearInterval(state.timedTicker);
+  showView("ports");
+  state.vlans = null;
   state.timed = null;
   state.unsaved = "";
   $("notice").hidden = true;
@@ -536,15 +538,18 @@ $("search").addEventListener("input", (ev) => {
 
 // ---------- start ----------
 
-const saved = loadSession();
-if (saved?.address && saved?.username) {
-  $("login-view").hidden = false; // shown with "Connecting…" until the first poll answers
-  const f = $("login-form");
-  f.address.value = saved.address;
-  f.username.value = saved.username;
-  $("login-submit").disabled = true;
-  $("login-submit").textContent = "Connecting…";
-  connect(saved);
-} else {
-  showLogin();
-}
+// Runs once every script (panel.js, vlans.js…) has loaded: they add to `state` and the UI.
+document.addEventListener("DOMContentLoaded", () => {
+  const saved = loadSession();
+  if (saved?.address && saved?.username) {
+    $("login-view").hidden = false; // shown with "Connecting…" until the first poll answers
+    const f = $("login-form");
+    f.address.value = saved.address;
+    f.username.value = saved.username;
+    $("login-submit").disabled = true;
+    $("login-submit").textContent = "Connecting…";
+    connect(saved);
+  } else {
+    showLogin();
+  }
+});

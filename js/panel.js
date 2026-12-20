@@ -22,6 +22,7 @@ async function closeDrawer() {
   $("drawer").hidden = true;
   $("scrim").hidden = true;
   markSelectedRow(null);
+  if (state.vlans) renderVlans();
   // A staged-but-not-applied session would linger on the switch: discard it.
   if (p?.phase === "review" && p.session) await state.config.abort(p.session).catch(() => {});
 }
@@ -51,7 +52,13 @@ function errorBox(err) {
 
 async function openPortPanel(name) {
   if (state.panel?.phase === "review") await closeDrawer();
-  state.panel = { kind: "port", name, phase: "loading" };
+  state.panel = {
+    kind: "port", name, phase: "loading", target: name,
+    protected: state.apiIfaces.includes(name),
+    safeNote: "Description-only changes can't cut traffic, so this is off by default.",
+    render: renderPortPanel,
+    reload: loadPortState,
+  };
   markSelectedRow(name);
   openDrawer(name);
   renderPortPanel();
@@ -161,6 +168,7 @@ function onPortFormInput() {
   const iface = state.snap?.interfaces.find((x) => x.name === p.name);
   const errs = validateEdit(want, p.cur);
   p.cmds = errs.length ? [] : buildCommands(p.cur, want, { allowChannelGroup: iface?.group === "Ethernet" });
+  p.risky = isRisky(p.cmds);
   const box = f.querySelector(".form-errors");
   box.hidden = !errs.length;
   box.innerHTML = errs.map(escapeHtml).join("<br>");
@@ -170,57 +178,85 @@ function onPortFormInput() {
   btn.textContent = errs.length ? "Fix the errors above" : n ? `Review ${n} change${n > 1 ? "s" : ""}` : "No changes";
 }
 
-async function stagePortChanges(ev) {
-  ev.preventDefault();
-  const p = state.panel;
+// ---------- review → apply → keep/revert, shared by every panel ----------
+//
+// A panel object p carries: cmds, target (label for log/notice), protected (always
+// auto-revert), risky (auto-revert on by default), safeNote, render(), reload(message).
+
+async function stageChanges(p) {
   if (!p.cmds?.length) return;
   p.phase = "staging";
-  renderPortPanel();
+  p.render();
   p.session = SwitchConfig.newSessionName();
   try {
     p.warnings = await state.config.stage(p.session, p.cmds);
     p.diff = await state.config.diff(p.session);
     p.phase = "review";
-    p.revert = isRisky(p.cmds) || state.apiIfaces.includes(p.name);
+    p.revert = p.risky || p.protected;
   } catch (e) {
     p.phase = "edit";
     p.error = e;
     p.session = null;
   }
-  renderPortPanel();
+  if (state.panel === p) p.render();
 }
 
-async function applyPortChanges() {
-  const p = state.panel;
-  const protectedIface = state.apiIfaces.includes(p.name);
-  const revert = protectedIface || $("revert-check").checked;
+async function applyChanges(p) {
+  const revert = p.protected || $("revert-check").checked;
   p.phase = "applying";
-  renderPortPanel();
+  p.render();
   try {
     await state.config.commit(p.session, revert ? REVERT_AFTER_S : 0);
-    logChange({ session: p.session, switch: state.client.baseUrl, iface: p.name, commands: p.cmds, diff: p.diff,
+    logChange({ session: p.session, switch: state.client.baseUrl, iface: p.target, commands: p.cmds, diff: p.diff,
                 outcome: revert ? "applied, waiting for confirmation" : "applied" });
-    if (revert) startTimedChange({ session: p.session, iface: p.name, endsAt: Date.now() + REVERT_AFTER_S * 1000 });
+    if (revert) startTimedChange({ session: p.session, iface: p.target, endsAt: Date.now() + REVERT_AFTER_S * 1000 });
     p.session = null;
-    await loadPortState(revert
+    await p.reload(revert
       ? `Applied. Confirm with Keep in the bar at the bottom left within ${REVERT_AFTER_S / 60} minutes, or it reverts by itself.`
       : "Applied.");
     refreshUnsaved();
   } catch (e) {
     p.phase = "review";
     p.error = e;
-    renderPortPanel();
+    p.render();
   }
 }
 
-async function discardPortChanges() {
-  const p = state.panel;
+async function discardChanges(p) {
   p.phase = "applying";
-  renderPortPanel();
+  p.render();
   await state.config.abort(p.session).catch(() => {});
   p.session = null;
   p.phase = "edit";
-  renderPortPanel();
+  p.render();
+}
+
+/** The review step: the switch's diff, warnings, auto-revert choice, Apply / Discard. */
+function renderReview(p, extraHtml = "") {
+  $("drawer-body").innerHTML = `
+    ${extraHtml}
+    <h3>Review</h3>
+    <p class="meta">Staged in session <code>${escapeHtml(p.session)}</code>. Nothing is live yet.</p>
+    ${(p.warnings || []).map((w) => `<div class="warnbox">Switch warning: ${escapeHtml(w)}</div>`).join("")}
+    ${renderDiff(p.diff)}
+    <label class="check revert">
+      <input id="revert-check" type="checkbox"${p.revert ? " checked" : ""}${p.protected ? " disabled" : ""}>
+      Revert automatically after ${REVERT_AFTER_S / 60} minutes unless I confirm
+    </label>
+    ${p.risky || p.protected ? "" : `<p class="meta">${escapeHtml(p.safeNote || "This change can't cut traffic, so this is off by default.")}</p>`}
+    ${errorBox(p.error)}
+    <div class="actions">
+      <button class="primary" id="apply-btn">Apply</button>
+      <button class="secondary" id="discard-btn">Discard</button>
+    </div>`;
+  p.error = null;
+  $("apply-btn").addEventListener("click", () => applyChanges(p));
+  $("discard-btn").addEventListener("click", () => discardChanges(p));
+}
+
+function busyText(phase) {
+  return phase === "loading" ? "Reading configuration…"
+    : phase === "staging" ? "Staging changes in a configuration session…" : "Talking to the switch…";
 }
 
 function renderPortPanel() {
@@ -228,13 +264,12 @@ function renderPortPanel() {
   if (!p || p.kind !== "port") return;
   const body = $("drawer-body");
   const iface = state.snap?.interfaces.find((x) => x.name === p.name);
-  const warnProtected = state.apiIfaces.includes(p.name)
+  const warnProtected = p.protected
     ? `<div class="warnbox">The dashboard reaches the switch through this interface. A wrong change can cut you off,
        so changes here always auto-revert unless you confirm them.</div>` : "";
 
   if (p.phase === "loading" || p.phase === "staging" || p.phase === "applying") {
-    body.innerHTML = `${portFacts(iface)}<p class="meta">${p.phase === "loading" ? "Reading configuration…" :
-      p.phase === "staging" ? "Staging changes in a configuration session…" : "Talking to the switch…"}</p>`;
+    body.innerHTML = `${portFacts(iface)}<p class="meta">${busyText(p.phase)}</p>`;
     return;
   }
   if (p.phase === "error") {
@@ -242,26 +277,7 @@ function renderPortPanel() {
     return;
   }
   if (p.phase === "review") {
-    const risky = isRisky(p.cmds);
-    body.innerHTML = `
-      ${warnProtected}
-      <h3>Review</h3>
-      <p class="meta">Staged in session <code>${escapeHtml(p.session)}</code>. Nothing is live yet.</p>
-      ${(p.warnings || []).map((w) => `<div class="warnbox">Switch warning: ${escapeHtml(w)}</div>`).join("")}
-      ${renderDiff(p.diff)}
-      <label class="check revert">
-        <input id="revert-check" type="checkbox"${p.revert ? " checked" : ""}${state.apiIfaces.includes(p.name) ? " disabled" : ""}>
-        Revert automatically after ${REVERT_AFTER_S / 60} minutes unless I confirm
-      </label>
-      ${risky ? "" : `<p class="meta">Description-only changes can't cut traffic, so this is off by default.</p>`}
-      ${errorBox(p.error)}
-      <div class="actions">
-        <button class="primary" id="apply-btn">Apply</button>
-        <button class="secondary" id="discard-btn">Discard</button>
-      </div>`;
-    p.error = null;
-    $("apply-btn").addEventListener("click", applyPortChanges);
-    $("discard-btn").addEventListener("click", discardPortChanges);
+    renderReview(p, warnProtected);
     return;
   }
   // edit
@@ -278,7 +294,7 @@ function renderPortPanel() {
   const f = $("port-form");
   f.addEventListener("input", onPortFormInput);
   f.addEventListener("change", onPortFormInput);
-  f.addEventListener("submit", stagePortChanges);
+  f.addEventListener("submit", (ev) => { ev.preventDefault(); stageChanges(p); });
   onPortFormInput();
 }
 

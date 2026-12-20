@@ -258,3 +258,25 @@ details.history summary { color: var(--text); }
 details.history[open] pre { margin-top: 6px; }
 .actions { display: flex; gap: 10px; }
 .edit .hint { font-size: 12px; margin-top: -6px; }
+
+/* ---------- tabs ---------- */
+.tabs { display: flex; gap: 4px; margin: 18px 0 -4px; border-bottom: 1px solid var(--line); }
+.tabs button {
+  border: 0; background: none; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer;
+  padding: 8px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tabs button.on { color: var(--text); border-bottom-color: var(--text); }
+#vlans-view { margin-top: 20px; }
+
+/* ---------- VLANs ---------- */
+.ports.vlans td { white-space: normal; }
+.ports.vlans tbody tr { cursor: pointer; }
+.ports.vlans tbody tr:hover td { background: color-mix(in srgb, var(--text) 4%, var(--panel)); }
+.ports.vlans tbody tr.selected td { background: color-mix(in srgb, var(--in) 10%, var(--panel)); }
+.portlinks { display: flex; flex-wrap: wrap; gap: 4px; }
+button.portlink {
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; padding: 2px 6px;
+  color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
+}
+button.portlink:hover { border-color: var(--in); }
+button.secondary.danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
